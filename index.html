@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Radar de Infoprodutos & Oportunidades (Single-File)</title>
+  <link
+    id="dynamic-manifest"
+    rel="manifest"
+    href='data:application/manifest+json,{"name":"Radar de Infoprodutos","short_name":"RadarInfo","start_url":"./","display":"standalone","background_color":"#0f172a","theme_color":"#0f172a"}'
+  />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 900px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    h1, h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { width: auto; padding: 8px 14px; margin: 0; background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input, textarea, select, button {
+      width: 100%; border-radius: 8px; border: 1px solid var(--border);
+      padding: 10px 12px; font-size: 0.95rem;
+    }
+    input, textarea, select { background: var(--bg); color: var(--text); margin-bottom: 12px; }
+    textarea { min-height: 120px; resize: vertical; }
+    button {
+      background: var(--accent); color: #0f172a; font-weight: 600;
+      border: none; cursor: pointer; margin-bottom: 8px;
+    }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .item { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .row { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+    .row-3 { display: grid; gap: 8px; grid-template-columns: 1fr 1fr 1fr; }
+    .check-box { display: grid; gap: 8px; margin: 10px 0 14px; }
+    .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; color: #e2e8f0; }
+    .check-row input[type="checkbox"] { width: auto; margin: 3px 0 0; }
+    @media (max-width: 660px) { .row, .row-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="tabs">
+        <button id="tabInfo" class="tab-btn active" type="button">Infoprodutos Prontos</button>
+        <button id="tabModels" class="tab-btn" type="button">Modelos Fora do Brasil</button>
+        <button id="tabLocal" class="tab-btn" type="button">Perto de Mim (Gaspar - SC)</button>
+      </div>
+
+      <div id="viewInfo">
+        <h1>Infoprodutos Completos (Descrição & Preço Sugerido)</h1>
+        <div class="meta">Canais de aquisição em foco: Google, YouTube, Facebook, Instagram, ChatGPT, Reddit, TikTok e WhatsApp.</div>
+
+        <label for="infoTitle">Título do infoproduto</label>
+        <input id="infoTitle" type="text" placeholder="Ex.: Planilha de Controle de Rotas e Entregas" />
+
+        <div class="row-3">
+          <div>
+            <label for="infoPrice">Valor sugerido (R$)</label>
+            <input id="infoPrice" type="text" placeholder="Ex.: R$ 37,00" />
+          </div>
+          <div>
+            <label for="infoFormat">Formato</label>
+            <select id="infoFormat">
+              <option value="Planilha + Guia">Planilha + Guia</option>
+              <option value="Guia prático (PDF/Texto)">Guia prático (PDF/Texto)</option>
+              <option value="Checklist / SOP empresarial">Checklist / SOP empresarial</option>
+              <option value="Pacote de modelos / prompts">Pacote de modelos / prompts</option>
+            </select>
+          </div>
+          <div>
+            <label for="infoChannels">Canais principais</label>
+            <input id="infoChannels" type="text" placeholder="Ex.: YouTube, Google, Instagram, WhatsApp" />
+          </div>
+        </div>
+
+        <label for="infoDesc">Descrição pronta para publicação</label>
+        <textarea id="infoDesc" placeholder="Texto pronto com problema resolvido, o que acompanha e como aplicar..."></textarea>
+
+        <div class="row-3">
+          <button id="saveInfoBtn" type="button">Salvar infoproduto</button>
+          <button id="aiInfoBtn" class="secondary" type="button">Refinar com Gemini API</button>
+          <button id="exportInfoBtn" class="secondary" type="button">Baixar ficha (.md)</button>
+        </div>
+        <div id="infoStatus" class="meta"></div>
+        <div id="infoList"></div>
+      </div>
+
+      <div id="viewModels" style="display:none;">
+        <h1>Modelos Fora do Brasil & Checklist de Validação</h1>
+        <label for="modelTitle">Nome do modelo de negócio</label>
+        <input id="modelTitle" type="text" placeholder="Ex.: Micro-SOPs Visuais de 1 Página" />
+
+        <div class="row">
+          <div>
+            <label for="modelOrigin">Origem / funcionamento fora do Brasil</label>
+            <input id="modelOrigin" type="text" placeholder="Ex.: EUA / Europa" />
+          </div>
+          <div>
+            <label for="modelInfoPackage">Infoproduto associado</label>
+            <input id="modelInfoPackage" type="text" placeholder="Ex.: Kit de SOPs + guia prático" />
+          </div>
+        </div>
+
+        <label for="modelNotes">Informações coletadas (demanda, adaptação local, riscos e oferta)</label>
+        <textarea id="modelNotes" placeholder="Registre evidências de busca, adaptação ao Brasil, custo inicial e canal..."></textarea>
+
+        <div class="check-box">
+          <label class="check-row"><input id="chkDemand" type="checkbox" /> <span><strong>1. Demanda comprovada:</strong> Buscas ou perguntas recorrentes no público-alvo.</span></label>
+          <label class="check-row"><input id="chkLocalFit" type="checkbox" /> <span><strong>2. Adaptação ao Brasil:</strong> Linguagem, regras locais e realidade operacional ajustadas.</span></label>
+          <label class="check-row"><input id="chkDigitalDeliverable" type="checkbox" /> <span><strong>3. Entregável claro:</strong> Material digital objetivo sem suporte infinito.</span></label>
+          <label class="check-row"><input id="chkChannels" type="checkbox" /> <span><strong>4. Canal definido:</strong> Plano concreto em buscadores, redes ou comunidades.</span></label>
+          <label class="check-row"><input id="chkLowOverhead" type="checkbox" /> <span><strong>5. Baixo custo inicial:</strong> Testável com investimento enxuto e revisão manual.</span></label>
+        </div>
+
+        <div class="row">
+          <button id="saveModelBtn" type="button">Salvar modelo & checklist</button>
+          <button id="convertModelBtn" class="secondary" type="button">Enviar para Infoprodutos</button>
+        </div>
+        <div id="modelStatus" class="meta"></div>
+        <div id="modelList"></div>
+      </div>
+
+      <div id="viewLocal" style="display:none;">
+        <h1>Oportunidades Perto de Mim — Gaspar, SC</h1>
+        <label for="localName">Empresa, polo ou segmento local</label>
+        <input id="localName" type="text" placeholder="Ex.: Logística / Indústria em Gaspar - SC" />
+
+        <div class="row">
+          <div>
+            <label for="localNeed">Necessidade observada</label>
+            <input id="localNeed" type="text" placeholder="Ex.: controle de rotas ou checklists" />
+          </div>
+          <div>
+            <label for="localOffer">Solução / Material proposto</label>
+            <input id="localOffer" type="text" placeholder="Ex.: planilha de rota + checklist diário" />
+          </div>
+        </div>
+
+        <label for="localNotes">Notas de abordagem e acompanhamento</label>
+        <textarea id="localNotes" placeholder="Anote bairro/região, contato, data e próximo passo..."></textarea>
+
+        <button id="saveLocalBtn" type="button">Salvar oportunidade local</button>
+        <div id="localStatus" class="meta"></div>
+        <div id="localList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Chave opcional da Gemini API (apenas neste navegador)</h2>
+      <label for="apiKey">Chave API</label>
+      <input id="apiKey" type="password" placeholder="Cole sua chave AIza... (opcional)" />
+      <button id="saveKeyBtn" class="secondary" type="button">Salvar chave localmente</button>
+      <div id="keyStatus" class="meta"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_INFO = 'radar_single_info_v1';
+    const STORAGE_MODELS = 'radar_single_models_v1';
+    const STORAGE_LOCAL = 'radar_single_local_v1';
+    const STORAGE_KEY = 'radar_single_gemini_key_v1';
+
+    const SEED_INFO = [
+      {
+        title: 'Planilha de Controle de Rotas, Entregas e Custos Operacionais',
+        price: 'R$ 37,00',
+        format: 'Planilha + Guia',
+        channels: 'YouTube, Google, WhatsApp, Instagram',
+        date: 'Base inicial',
+        desc: 'Organize entregas, rotas, custos de deslocamento e ocorrências do dia a dia com abas de registro, resumo por período e guia rápido de preenchimento.'
+      },
+      {
+        title: 'Pacote de SOPs (Procedimentos Operacionais Padrão) de 1 Página',
+        price: 'R$ 47,00',
+        format: 'Checklist / SOP empresarial',
+        channels: 'Google, LinkedIn, YouTube, WhatsApp',
+        date: 'Base inicial',
+        desc: 'Modelos prontos de 1 página para padronizar abertura, fechamento, conferência e integração de equipe sem manuais longos.'
+      },
+      {
+        title: 'Guia Prático de Rotina Diária, Organização e Lista de Compras',
+        price: 'R$ 19,90',
+        format: 'Guia prático (PDF/Texto)',
+        channels: 'Instagram, TikTok, WhatsApp',
+        date: 'Base inicial',
+        desc: 'Guia direto para organizar rotina diária, planejar compras essenciais e manter tarefas recorrentes sob controle.'
+      },
+      {
+        title: 'Planilha de Precificação, Custos Fixos e Margem Líquida',
+        price: 'R$ 39,90',
+        format: 'Planilha + Guia',
+        channels: 'YouTube, Google, Instagram, TikTok',
+        date: 'Base inicial',
+        desc: 'Calcule o preço de venda considerando custos diretos, despesas fixas rateadas, taxas e margem desejada com simulador de cenários.'
+      },
+      {
+        title: 'Biblioteca de Prompts e Fluxos Práticos para Pesquisa e Rascunhos com IA',
+        price: 'R$ 29,90',
+        format: 'Pacote de modelos / prompts',
+        channels: 'ChatGPT/Gemini, Reddit, YouTube',
+        date: 'Base inicial',
+        desc: 'Instruções estruturadas para pesquisar temas, organizar ideias e rascunhar materiais com revisão humana antes de publicar.'
+      },
+      {
+        title: 'Manual de Atendimento, Scripts de Resposta e Pós-Venda',
+        price: 'R$ 34,90',
+        format: 'Guia prático (PDF/Texto)',
+        channels: 'Instagram, WhatsApp, Facebook, YouTube',
+        date: 'Base inicial',
+        desc: 'Modelos de resposta para dúvidas frequentes, prazos, objeções e acompanhamento pós-venda em pequenos negócios.'
+      }
+    ];
+
+    const SEED_MODELS = [
+      {
+        title: 'Micro-SOPs Visuais de 1 Página para Equipes Operacionais',
+        origin: 'EUA / Europa — documentação operacional curta',
+        infoPackage: 'Pacote de SOPs de 1 Página + Guia de Aplicação',
+        checks: { demand: true, localFit: true, digitalDeliverable: true, channels: true, lowOverhead: true },
+        notes: 'Instruções curtas por tarefa em vez de manuais extensos; útil para comércio, logística e serviços locais.'
+      },
+      {
+        title: 'Diagnóstico Operacional Guiado por Checklist',
+        origin: 'Mercados B2B internacionais — triagem rápida de gargalos',
+        infoPackage: 'Checklist de Diagnóstico + Planilha de Gargalos',
+        checks: { demand: true, localFit: true, digitalDeliverable: true, channels: true, lowOverhead: true },
+        notes: 'Roteiro objetivo de verificação de processos e rotinas com escopo digital bem delimitado.'
+      },
+      {
+        title: 'Planejamento em Ciclos Curtos de 14 Dias',
+        origin: 'Comunidades de produtividade — sprints quinzenais',
+        infoPackage: 'Quadro Quinzenal + Guia de Revisão',
+        checks: { demand: true, localFit: true, digitalDeliverable: true, channels: true, lowOverhead: true },
+        notes: 'Ciclos curtos com revisão prática de entregas e ajustes.'
+      }
+    ];
+
+    const SEED_LOCAL = [
+      {
+        name: 'Logística, Cargas e Armazenagem — Gaspar, SC',
+        need: 'Controle de rotas, conferência de cargas e padronização de rotinas',
+        offer: 'Planilha de Controle de Rotas e Entregas + Checklist Diário',
+        date: 'Gaspar - SC',
+        notes: 'Foco em operações de transporte, distribuição e armazenagem em Gaspar e região.'
+      },
+      {
+        name: 'Indústria, Alimentos e Comércio Local — Gaspar, SC',
+        need: 'Treinamento rápido de equipe, checklists de processo e organização',
+        offer: 'Pacote de SOPs de 1 Página + Manual de Rotina Operacional',
+        date: 'Gaspar - SC',
+        notes: 'Materiais objetivos para expedição, estoque, produção e atendimento.'
+      }
+    ];
+
+    const el = (id) => document.getElementById(id);
+
+    function loadList(key, seed) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) {
+          localStorage.setItem(key, JSON.stringify(seed));
+          return seed;
+        }
+        return JSON.parse(raw);
+      } catch {
+        return seed;
+      }
+    }
+
+    function saveList(key, items) {
+      localStorage.setItem(key, JSON.stringify(items));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tab) {
+      const views = { info: 'viewInfo', models: 'viewModels', local: 'viewLocal' };
+      const btns = { info: 'tabInfo', models: 'tabModels', local: 'tabLocal' };
+      Object.keys(views).forEach((k) => {
+        el(views[k]).style.display = k === tab ? 'block' : 'none';
+        el(btns[k]).classList.toggle('active', k === tab);
+      });
+    }
+
+    function countChecks(c = {}) {
+      const keys = ['demand', 'localFit', 'digitalDeliverable', 'channels', 'lowOverhead'];
+      return `${keys.filter((k) => Boolean(c[k])).length}/${keys.length} itens validados`;
+    }
+
+    function renderInfo() {
+      const items = loadList(STORAGE_INFO, SEED_INFO);
+      el('infoList').innerHTML = items.length
+        ? items.map((item, idx) => `
+          <div class="item">
+            <div class="meta"><strong>${escapeHtml(item.price || 'A definir')}</strong> • ${escapeHtml(item.format)} • Canais: ${escapeHtml(item.channels || 'Geral')} • ${escapeHtml(item.date || '')}</div>
+            <strong>${escapeHtml(item.title)}</strong>
+            <pre style="white-space:pre-wrap;margin:8px 0;color:#cbd5e1;">${escapeHtml(item.desc)}</pre>
+            <div class="row">
+              <button class="secondary" type="button" onclick="editInfo(${idx})">Editar</button>
+              <button class="secondary" type="button" onclick="deleteInfo(${idx})">Excluir</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div class="meta">Nenhum infoproduto salvo.</div>';
+    }
+
+    function renderModels() {
+      const items = loadList(STORAGE_MODELS, SEED_MODELS);
+      el('modelList').innerHTML = items.length
+        ? items.map((item, idx) => `
+          <div class="item">
+            <div class="meta"><strong>${escapeHtml(countChecks(item.checks))}</strong> • Origem: ${escapeHtml(item.origin || 'Internacional')} • Infoproduto: ${escapeHtml(item.infoPackage || 'A definir')}</div>
+            <strong>${escapeHtml(item.title)}</strong>
+            <pre style="white-space:pre-wrap;margin:8px 0;color:#cbd5e1;">${escapeHtml(item.notes)}</pre>
+            <div class="row">
+              <button class="secondary" type="button" onclick="editModel(${idx})">Carregar & checklist</button>
+              <button class="secondary" type="button" onclick="deleteModel(${idx})">Excluir</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div class="meta">Nenhum modelo salvo.</div>';
+    }
+
+    function renderLocal() {
+      const items = loadList(STORAGE_LOCAL, SEED_LOCAL);
+      el('localList').innerHTML = items.length
+        ? items.map((item, idx) => `
+          <div class="item">
+            <div class="meta">Necessidade: ${escapeHtml(item.need || 'A mapear')} • Solução: ${escapeHtml(item.offer || 'A definir')} • ${escapeHtml(item.date || '')}</div>
+            <strong>${escapeHtml(item.name)}</strong>
+            <pre style="white-space:pre-wrap;margin:8px 0;color:#cbd5e1;">${escapeHtml(item.notes)}</pre>
+            <div class="row">
+              <button class="secondary" type="button" onclick="editLocal(${idx})">Editar</button>
+              <button class="secondary" type="button" onclick="deleteLocal(${idx})">Excluir</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div class="meta">Nenhuma oportunidade local salva.</div>';
+    }
+
+    window.editInfo = (idx) => {
+      const item = loadList(STORAGE_INFO, SEED_INFO)[idx];
+      if (!item) return;
+      el('infoTitle').value = item.title;
+      el('infoPrice').value = item.price || '';
+      el('infoFormat').value = item.format || 'Planilha + Guia';
+      el('infoChannels').value = item.channels || '';
+      el('infoDesc').value = item.desc || '';
+      el('infoStatus').textContent = 'Infoproduto carregado no formulário.';
+    };
+
+    window.deleteInfo = (idx) => {
+      saveList(STORAGE_INFO, loadList(STORAGE_INFO, SEED_INFO).filter((_, i) => i !== idx));
+      renderInfo();
+      el('infoStatus').textContent = 'Infoproduto removido.';
+    };
+
+    window.editModel = (idx) => {
+      const item = loadList(STORAGE_MODELS, SEED_MODELS)[idx];
+      if (!item) return;
+      const c = item.checks || {};
+      el('modelTitle').value = item.title;
+      el('modelOrigin').value = item.origin || '';
+      el('modelInfoPackage').value = item.infoPackage || '';
+      el('modelNotes').value = item.notes || '';
+      el('chkDemand').checked = Boolean(c.demand);
+      el('chkLocalFit').checked = Boolean(c.localFit);
+      el('chkDigitalDeliverable').checked = Boolean(c.digitalDeliverable);
+      el('chkChannels').checked = Boolean(c.channels);
+      el('chkLowOverhead').checked = Boolean(c.lowOverhead);
+      el('modelStatus').textContent = 'Modelo e checklist carregados.';
+    };
+
+    window.deleteModel = (idx) => {
+      saveList(STORAGE_MODELS, loadList(STORAGE_MODELS, SEED_MODELS).filter((_, i) => i !== idx));
+      renderModels();
+      el('modelStatus').textContent = 'Modelo removido.';
+    };
+
+    window.editLocal = (idx) => {
+      const item = loadList(STORAGE_LOCAL, SEED_LOCAL)[idx];
+      if (!item) return;
+      el('localName').value = item.name;
+      el('localNeed').value = item.need || '';
+      el('localOffer').value = item.offer || '';
+      el('localNotes').value = item.notes || '';
+      el('localStatus').textContent = 'Oportunidade local carregada.';
+    };
+
+    window.deleteLocal = (idx) => {
+      saveList(STORAGE_LOCAL, loadList(STORAGE_LOCAL, SEED_LOCAL).filter((_, i) => i !== idx));
+      renderLocal();
+      el('localStatus').textContent = 'Oportunidade removida.';
+    };
+
+    el('tabInfo').addEventListener('click', () => switchTab('info'));
+    el('tabModels').addEventListener('click', () => switchTab('models'));
+    el('tabLocal').addEventListener('click', () => switchTab('local'));
+
+    el('saveInfoBtn').addEventListener('click', () => {
+      const title = el('infoTitle').value.trim();
+      const desc = el('infoDesc').value.trim();
+      if (!title && !desc) {
+        el('infoStatus').textContent = 'Preencha o título ou a descrição.';
+        return;
+      }
+      const items = loadList(STORAGE_INFO, SEED_INFO);
+      items.unshift({
+        title: title || 'Infoproduto sem título',
+        price: el('infoPrice').value.trim() || 'A definir',
+        format: el('infoFormat').value,
+        channels: el('infoChannels').value.trim() || 'Google, YouTube, Instagram, WhatsApp',
+        desc,
+        date: new Date().toLocaleDateString('pt-BR')
+      });
+      saveList(STORAGE_INFO, items);
+      renderInfo();
+      el('infoStatus').textContent = 'Infoproduto salvo localmente.';
+    });
+
+    el('exportInfoBtn').addEventListener('click', () => {
+      const slug = (el('infoTitle').value.trim() || 'infoproduto')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const md = [
+        `# ${el('infoTitle').value.trim() || 'Infoproduto'}`,
+        `- Valor sugerido: ${el('infoPrice').value.trim() || 'A definir'}`,
+        `- Formato: ${el('infoFormat').value}`,
+        `- Canais: ${el('infoChannels').value.trim() || 'Geral'}`,
+        '',
+        el('infoDesc').value.trim()
+      ].join('\n');
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${slug || 'infoproduto'}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      el('infoStatus').textContent = 'Ficha .md baixada.';
+    });
+
+    el('saveModelBtn').addEventListener('click', () => {
+      const title = el('modelTitle').value.trim();
+      const notes = el('modelNotes').value.trim();
+      if (!title && !notes) {
+        el('modelStatus').textContent = 'Preencha o nome do modelo ou as notas.';
+        return;
+      }
+      const checks = {
+        demand: el('chkDemand').checked,
+        localFit: el('chkLocalFit').checked,
+        digitalDeliverable: el('chkDigitalDeliverable').checked,
+        channels: el('chkChannels').checked,
+        lowOverhead: el('chkLowOverhead').checked
+      };
+      const items = loadList(STORAGE_MODELS, SEED_MODELS);
+      items.unshift({
+        title: title || 'Modelo sem título',
+        origin: el('modelOrigin').value.trim(),
+        infoPackage: el('modelInfoPackage').value.trim(),
+        notes,
+        checks
+      });
+      saveList(STORAGE_MODELS, items);
+      renderModels();
+      el('modelStatus').textContent = `Modelo salvo (${countChecks(checks)}).`;
+    });
+
+    el('convertModelBtn').addEventListener('click', () => {
+      const mTitle = el('modelTitle').value.trim();
+      const mPkg = el('modelInfoPackage').value.trim();
+      const mNotes = el('modelNotes').value.trim();
+      el('infoTitle').value = mPkg || (mTitle ? `Infoproduto: ${mTitle}` : '');
+      el('infoDesc').value = mNotes;
+      switchTab('info');
+      el('infoStatus').textContent = 'Dados enviados para a aba de Infoprodutos.';
+    });
+
+    el('saveLocalBtn').addEventListener('click', () => {
+      const name = el('localName').value.trim();
+      const notes = el('localNotes').value.trim();
+      if (!name && !notes) {
+        el('localStatus').textContent = 'Preencha o nome/segmento ou as notas locais.';
+        return;
+      }
+      const items = loadList(STORAGE_LOCAL, SEED_LOCAL);
+      items.unshift({
+        name: name || 'Oportunidade em Gaspar - SC',
+        need: el('localNeed').value.trim(),
+        offer: el('localOffer').value.trim(),
+        notes,
+        date: new Date().toLocaleDateString('pt-BR')
+      });
+      saveList(STORAGE_LOCAL, items);
+      renderLocal();
+      el('localStatus').textContent = 'Oportunidade local salva.';
+    });
+
+    el('saveKeyBtn').addEventListener('click', () => {
+      const key = el('apiKey').value.trim();
+      localStorage.setItem(STORAGE_KEY, key);
+      el('keyStatus').textContent = key ? 'Chave salva apenas neste navegador.' : 'Chave removida.';
+    });
+
+    el('aiInfoBtn').addEventListener('click', async () => {
+      const apiKey = (el('apiKey').value || localStorage.getItem(STORAGE_KEY) || '').trim();
+      const title = el('infoTitle').value.trim();
+      if (!apiKey) {
+        el('infoStatus').textContent = 'Informe uma chave da Gemini API para refinar a descrição.';
+        return;
+      }
+      if (!title) {
+        el('infoStatus').textContent = 'Digite o título do infoproduto antes de chamar a IA.';
+        return;
+      }
+      el('infoStatus').textContent = 'Gerando descrição...';
+      try {
+        const prompt = `Escreva em português do Brasil uma descrição clara e objetiva para um infoproduto no formato "${el('infoFormat').value}" chamado "${title}". Canais: "${el('infoChannels').value.trim() || 'Google, YouTube, Instagram, WhatsApp'}". Inclua problema resolvido, o que acompanha e como aplicar.`;
+        const res = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Erro HTTP ${res.status}`);
+        const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        el('infoDesc').value = text.trim();
+        el('infoStatus').textContent = 'Descrição atualizada.';
+      } catch (err) {
+        el('infoStatus').textContent = `Falha ao gerar: ${err.message}`;
+      }
+    });
+
+    el('apiKey').value = localStorage.getItem(STORAGE_KEY) || '';
+    renderInfo();
+    renderModels();
+    renderLocal();
+
+    // Tentativa de Service Worker inline via Blob (pode não ter o mesmo alcance de um sw.js na raiz)
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      const swCode = `
+        self.addEventListener('install', () => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+      `;
+      const swUrl = URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }));
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+  </script>
+</body>
+</html>
